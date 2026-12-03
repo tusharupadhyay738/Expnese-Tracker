@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker</title>
+<link rel="stylesheet" href="style.css">
+<!-- Chart.js CDN for Visual Analytics -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ===== LOGIN / SIGNUP SCREEN ===== -->
+  <div id="auth-screen" class="screen">
+    <div class="auth-card">
+      <h1>💰 Expense Tracker</h1>
+      <p class="subtitle">Track your money. Know your habits.</p>
+
+      <div id="auth-error" class="error-msg" role="alert"></div>
+
+      <form id="auth-form">
+        <input type="email" id="email" placeholder="Email" aria-label="Email" autocomplete="username" required />
+        <input type="password" id="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required />
+
+        <button id="login-btn" type="submit">Log In</button>
+        <button id="signup-btn" type="submit" class="secondary-btn">Sign Up</button>
+      </form>
+      <button class="theme-toggle" type="button" aria-label="Switch to dark theme">🌙 Dark theme</button>
+    </div>
+  </div>
+
+  <!-- ===== MAIN APP SCREEN ===== -->
+  <div id="app-screen" class="screen hidden">
+    <header class="app-header">
+      <h2>💰 Expense Tracker</h2>
+      <div class="user-info">
+        <span id="user-email"></span>
+        <button id="ai-settings-btn" class="secondary-btn-small" type="button" title="Configure AI">⚙️ AI Settings</button>
+        <button class="theme-toggle" type="button" aria-label="Switch to dark theme">🌙 Dark theme</button>
+        <button id="logout-btn">Log Out</button>
+      </div>
+    </header>
+
+    <main class="dashboard">
+
+      <p id="data-error" class="data-error hidden" role="alert"></p>
+
+      <!-- Summary Cards -->
+      <section class="summary-cards">
+        <div class="card income">
+          <p>Total Income</p>
+          <h3 id="total-income">₹0</h3>
+        </div>
+        <div class="card expense">
+          <p>Total Expense</p>
+          <h3 id="total-expense">₹0</h3>
+        </div>
+        <div class="card balance">
+          <p>Balance</p>
+          <h3 id="total-balance">₹0</h3>
+        </div>
+      </section>
+
+      <!-- ===== ANALYTICS & CHARTS SECTION ===== -->
+      <section class="charts-section">
+        <div class="section-header">
+          <h3>📊 Financial Analytics</h3>
+          <span class="badge">Live Charts</span>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h4>Spending by Category</h4>
+            <div class="chart-container">
+              <canvas id="categoryChart"></canvas>
+            </div>
+            <div id="category-chart-empty" class="chart-empty hidden">No expense data recorded yet</div>
+          </div>
+          <div class="chart-card">
+            <h4>Income vs Expense</h4>
+            <div class="chart-container">
+              <canvas id="comparisonChart"></canvas>
+            </div>
+            <div id="comparison-chart-empty" class="chart-empty hidden">No transactions recorded yet</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== AI FINANCIAL ASSISTANT HUB ===== -->
+      <section class="ai-hub-section">
+        <div class="section-header">
+          <h3>✨ AI Financial Assistant</h3>
+          <span class="badge ai-badge">Smart Advisor</span>
+        </div>
+
+        <!-- AI Quick-Add Natural Language Bar -->
+        <div class="ai-quick-add-card">
+          <div class="ai-card-title">
+            <strong>⚡ AI Quick-Add</strong>
+            <small>Type naturally e.g. <em>"Spent 450 on groceries yesterday"</em> or <em>"Salary credited 50000"</em></small>
+          </div>
+          <div class="ai-quick-add-input-group">
+            <input type="text" id="ai-quick-input" placeholder="e.g. Paid 1200 electricity bill today" />
+            <button id="ai-quick-btn" type="button">✨ Parse with AI</button>
+          </div>
+          <div id="ai-quick-preview" class="ai-preview-box hidden">
+            <div class="preview-details">
+              <span id="preview-type-badge" class="badge"></span>
+              <span id="preview-title" class="preview-title"></span>
+              <span id="preview-amount" class="preview-amount"></span>
+              <span id="preview-meta" class="preview-meta"></span>
+            </div>
+            <div class="preview-actions">
+              <button id="ai-quick-confirm-btn" type="button" class="confirm-btn">✓ Add Transaction</button>
+              <button id="ai-quick-cancel-btn" type="button" class="cancel-btn">✕ Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Insights & Advisor Grid -->
+        <div class="ai-grid">
+          <!-- Financial Health & Insights -->
+          <div class="ai-insights-card">
+            <div class="insights-header">
+              <h4>🛡️ Health Score & Insights</h4>
+              <button id="refresh-insights-btn" class="icon-btn" title="Refresh AI Insights" type="button">🔄</button>
+            </div>
+            <div class="health-score-banner">
+              <div class="health-gauge">
+                <span id="health-score-val">--</span>
+                <small>/ 100</small>
+              </div>
+              <div class="health-status">
+                <div id="health-grade-text" class="health-grade">Analyzing...</div>
+                <div id="health-savings-rate" class="health-sub">Savings Rate: --%</div>
+              </div>
+            </div>
+            <p id="ai-summary-text" class="ai-summary">Evaluating your transaction habits...</p>
+            <div class="ai-recommendations-box">
+              <h5>Smart Budget Recommendations:</h5>
+              <ul id="ai-recs-list">
+                <li>Log daily transactions to generate custom budget recommendations.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Ask AI Financial Advisor Chatbot -->
+          <div class="ai-chat-card">
+            <div class="chat-header">
+              <h4>💬 Ask AI Advisor</h4>
+              <span id="ai-engine-status" class="engine-tag">Local Intelligence</span>
+            </div>
+            <div class="prompt-chips">
+              <button class="chip" type="button" data-q="What is my biggest expense?">💸 Biggest Expense</button>
+              <button class="chip" type="button" data-q="How much did I spend on Food?">🍔 Food Spending</button>
+              <button class="chip" type="button" data-q="What is my savings rate?">📈 Savings Rate</button>
+              <button class="chip" type="button" data-q="How can I cut expenses and save 15%?">💡 Budget Advice</button>
+            </div>
+            <div id="chat-messages" class="chat-messages">
+              <div class="chat-bubble ai">
+                Hello! I am your AI financial assistant. Ask me anything about your spending habits, top categories, or how to reach your savings goals.
+              </div>
+            </div>
+            <form id="chat-form" class="chat-form">
+              <input type="text" id="chat-input" placeholder="Ask AI (e.g. How much did I spend on bills?)" autocomplete="off" />
+              <button type="submit" id="chat-send-btn">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Add Transaction Form -->
+      <section class="form-section">
+        <h3>Add Transaction (Manual)</h3>
+        <form id="transaction-form">
+          <input type="text" id="title" placeholder="Title (e.g. Groceries)" required />
+          <input type="number" id="amount" placeholder="Amount" min="0.01" step="0.01" required />
+          <select id="type">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+          <select id="category">
+            <option value="Food">Food</option>
+            <option value="Travel">Travel</option>
+            <option value="Bills">Bills</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Salary">Salary</option>
+            <option value="Other">Other</option>
+          </select>
+          <input type="date" id="date" required />
+          <button type="submit">Add Transaction</button>
+        </form>
+      </section>
+
+      <!-- Transaction List -->
+      <section class="list-section">
+        <h3>Recent Transactions</h3>
+        <ul id="transaction-list"></ul>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- AI Settings Modal -->
+  <div id="ai-settings-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>⚙️ AI Assistant Settings</h3>
+        <button id="close-modal-btn" class="close-btn" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          The AI assistant runs out of the box using built-in financial intelligence with <strong>zero configuration</strong>. 
+          Optionally, enter a Google Gemini API key below to unlock advanced generative natural language advice.
+        </p>
+        <div class="modal-field">
+          <label for="gemini-api-key">Google Gemini API Key (Optional):</label>
+          <input type="password" id="gemini-api-key" placeholder="AIzaSy..." />
+        </div>
+        <div class="modal-actions">
+          <button id="save-api-key-btn" type="button">Save Key</button>
+          <button id="clear-api-key-btn" type="button" class="secondary-btn">Clear Key</button>
+        </div>
+        <p class="api-key-note">🔒 Your key is stored strictly in your browser's localStorage.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script src="firebase-config.js"></script>
+  <script src="ai-service.js"></script>
+  <script src="app.js"></script>
+  <script src="auth.js"></script>
+</body>
+</html>

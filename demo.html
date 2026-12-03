@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker — Live Demo with AI & Charts</title>
+<link rel="stylesheet" href="style.css">
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  .demo-banner {
+    background: #0F172A;
+    color: #CBD5E1;
+    font-size: 13px;
+    text-align: center;
+    padding: 10px 16px;
+  }
+  .demo-banner strong { color: #10B981; }
+  .sync-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #10B981; font-weight: 600;
+    background: #ecfdf5; padding: 4px 10px; border-radius: 20px;
+    margin-bottom: 6px;
+  }
+  .sync-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #10B981;
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="demo-banner">
+    🧪 <strong>Interactive Demo Mode</strong> — preloaded with sample transactions, live Chart.js analytics & full AI financial intelligence.
+  </div>
+
+  <!-- ===== LOGIN / SIGNUP SCREEN ===== -->
+  <div id="auth-screen" class="screen">
+    <div class="auth-card">
+      <h1>💰 Expense Tracker</h1>
+      <p class="subtitle">Track your money. Know your habits.</p>
+
+      <div id="auth-error" class="error-msg"></div>
+
+      <input type="email" id="email" placeholder="Email" value="demo@example.com" />
+      <input type="password" id="password" placeholder="Password" value="demo123" />
+
+      <button id="login-btn">Log In (Instant Demo)</button>
+      <button id="signup-btn" class="secondary-btn">Sign Up</button>
+      <button class="theme-toggle" type="button" aria-label="Switch to dark theme">🌙 Dark theme</button>
+    </div>
+  </div>
+
+  <!-- ===== MAIN APP SCREEN ===== -->
+  <div id="app-screen" class="screen hidden">
+    <header class="app-header">
+      <h2>💰 Expense Tracker</h2>
+      <div class="user-info">
+        <span id="user-email"></span>
+        <button id="ai-settings-btn" class="secondary-btn-small" type="button" title="AI Settings">⚙️ AI Settings</button>
+        <button class="theme-toggle" type="button" aria-label="Switch to dark theme">🌙 Dark theme</button>
+        <button id="logout-btn">Log Out</button>
+      </div>
+    </header>
+
+    <main class="dashboard">
+
+      <div>
+        <span class="sync-badge"><span class="sync-dot"></span> In-Memory Demo Data & AI Engine Active</span>
+      </div>
+
+      <!-- Summary Cards -->
+      <section class="summary-cards">
+        <div class="card income">
+          <p>Total Income</p>
+          <h3 id="total-income">₹0</h3>
+        </div>
+        <div class="card expense">
+          <p>Total Expense</p>
+          <h3 id="total-expense">₹0</h3>
+        </div>
+        <div class="card balance">
+          <p>Balance</p>
+          <h3 id="total-balance">₹0</h3>
+        </div>
+      </section>
+
+      <!-- ===== ANALYTICS & CHARTS SECTION ===== -->
+      <section class="charts-section">
+        <div class="section-header">
+          <h3>📊 Financial Analytics</h3>
+          <span class="badge">Live Charts</span>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h4>Spending by Category</h4>
+            <div class="chart-container">
+              <canvas id="categoryChart"></canvas>
+            </div>
+            <div id="category-chart-empty" class="chart-empty hidden">No expense data recorded yet</div>
+          </div>
+          <div class="chart-card">
+            <h4>Income vs Expense</h4>
+            <div class="chart-container">
+              <canvas id="comparisonChart"></canvas>
+            </div>
+            <div id="comparison-chart-empty" class="chart-empty hidden">No transactions recorded yet</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== AI FINANCIAL ASSISTANT HUB ===== -->
+      <section class="ai-hub-section">
+        <div class="section-header">
+          <h3>✨ AI Financial Assistant</h3>
+          <span class="badge ai-badge">Smart Advisor</span>
+        </div>
+
+        <!-- AI Quick-Add Natural Language Bar -->
+        <div class="ai-quick-add-card">
+          <div class="ai-card-title">
+            <strong>⚡ AI Quick-Add</strong>
+            <small>Type naturally e.g. <em>"Spent 450 on groceries yesterday"</em> or <em>"Salary credited 50000"</em></small>
+          </div>
+          <div class="ai-quick-add-input-group">
+            <input type="text" id="ai-quick-input" placeholder="e.g. Paid 1200 electricity bill today" />
+            <button id="ai-quick-btn" type="button">✨ Parse with AI</button>
+          </div>
+          <div id="ai-quick-preview" class="ai-preview-box hidden">
+            <div class="preview-details">
+              <span id="preview-type-badge" class="badge"></span>
+              <span id="preview-title" class="preview-title"></span>
+              <span id="preview-amount" class="preview-amount"></span>
+              <span id="preview-meta" class="preview-meta"></span>
+            </div>
+            <div class="preview-actions">
+              <button id="ai-quick-confirm-btn" type="button" class="confirm-btn">✓ Add Transaction</button>
+              <button id="ai-quick-cancel-btn" type="button" class="cancel-btn">✕ Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Insights & Advisor Grid -->
+        <div class="ai-grid">
+          <!-- Financial Health & Insights -->
+          <div class="ai-insights-card">
+            <div class="insights-header">
+              <h4>🛡️ Health Score & Insights</h4>
+              <button id="refresh-insights-btn" class="icon-btn" title="Refresh AI Insights" type="button">🔄</button>
+            </div>
+            <div class="health-score-banner">
+              <div class="health-gauge">
+                <span id="health-score-val">--</span>
+                <small>/ 100</small>
+              </div>
+              <div class="health-status">
+                <div id="health-grade-text" class="health-grade">Analyzing...</div>
+                <div id="health-savings-rate" class="health-sub">Savings Rate: --%</div>
+              </div>
+            </div>
+            <p id="ai-summary-text" class="ai-summary">Evaluating your transaction habits...</p>
+            <div class="ai-recommendations-box">
+              <h5>Smart Budget Recommendations:</h5>
+              <ul id="ai-recs-list">
+                <li>Log daily transactions to generate custom budget recommendations.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Ask AI Financial Advisor Chatbot -->
+          <div class="ai-chat-card">
+            <div class="chat-header">
+              <h4>💬 Ask AI Advisor</h4>
+              <span id="ai-engine-status" class="engine-tag">Local Intelligence</span>
+            </div>
+            <div class="prompt-chips">
+              <button class="chip" type="button" data-q="What is my biggest expense?">💸 Biggest Expense</button>
+              <button class="chip" type="button" data-q="How much did I spend on Food?">🍔 Food Spending</button>
+              <button class="chip" type="button" data-q="What is my savings rate?">📈 Savings Rate</button>
+              <button class="chip" type="button" data-q="How can I cut expenses and save 15%?">💡 Budget Advice</button>
+            </div>
+            <div id="chat-messages" class="chat-messages">
+              <div class="chat-bubble ai">
+                Hello! I am your AI financial assistant. Ask me anything about your spending habits, top categories, or how to reach your savings goals.
+              </div>
+            </div>
+            <form id="chat-form" class="chat-form">
+              <input type="text" id="chat-input" placeholder="Ask AI (e.g. How much did I spend on bills?)" autocomplete="off" />
+              <button type="submit" id="chat-send-btn">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Add Transaction Form -->
+      <section class="form-section">
+        <h3>Add Transaction (Manual)</h3>
+        <form id="transaction-form">
+          <input type="text" id="title" placeholder="Title (e.g. Groceries)" required />
+          <input type="number" id="amount" placeholder="Amount" min="0.01" step="0.01" required />
+          <select id="type">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+          <select id="category">
+            <option value="Food">Food</option>
+            <option value="Travel">Travel</option>
+            <option value="Bills">Bills</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Salary">Salary</option>
+            <option value="Other">Other</option>
+          </select>
+          <input type="date" id="date" required />
+          <button type="submit">Add Transaction</button>
+        </form>
+      </section>
+
+      <!-- Transaction List -->
+      <section class="list-section">
+        <h3>Recent Transactions</h3>
+        <ul id="transaction-list"></ul>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- AI Settings Modal -->
+  <div id="ai-settings-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>⚙️ AI Assistant Settings</h3>
+        <button id="close-modal-btn" class="close-btn" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          The AI assistant runs out of the box using built-in financial intelligence with <strong>zero configuration</strong>. 
+          Optionally, enter a Google Gemini API key below to unlock advanced generative natural language advice.
+        </p>
+        <div class="modal-field">
+          <label for="gemini-api-key">Google Gemini API Key (Optional):</label>
+          <input type="password" id="gemini-api-key" placeholder="AIzaSy..." />
+        </div>
+        <div class="modal-actions">
+          <button id="save-api-key-btn" type="button">Save Key</button>
+          <button id="clear-api-key-btn" type="button" class="secondary-btn">Clear Key</button>
+        </div>
+        <p class="api-key-note">🔒 Your key is stored strictly in your browser's localStorage.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="ai-service.js"></script>
+  <script>
+    // ============================================================
+    // MOCK DATA & DEMO LOGIC
+    // ============================================================
+    let currentUser = null;
+    let transactions = [
+      { id: "t1", title: "Monthly Salary", amount: 45000, type: "income", category: "Salary", date: todayOffset(-6) },
+      { id: "t2", title: "Supermarket Groceries", amount: 2450, type: "expense", category: "Food", date: todayOffset(-5) },
+      { id: "t3", title: "Metro Pass Recharge", amount: 650, type: "expense", category: "Travel", date: todayOffset(-4) },
+      { id: "t4", title: "Electricity Bill", amount: 1400, type: "expense", category: "Bills", date: todayOffset(-3) },
+      { id: "t5", title: "Weekend Dinner & Drinks", amount: 1850, type: "expense", category: "Food", date: todayOffset(-2) },
+      { id: "t6", title: "Freelance UI Design", amount: 8500, type: "income", category: "Other", date: todayOffset(-1) },
+      { id: "t7", title: "Online Shopping (Shoes)", amount: 2200, type: "expense", category: "Shopping", date: todayOffset(0) }
+    ];
+    let nextId = 8;
+    let categoryChartInstance = null;
+    let comparisonChartInstance = null;
+    let pendingQuickAdd = null;
+
+    function todayOffset(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split("T")[0];
+    }
+
+    // THEME
+    const themeToggles = document.querySelectorAll(".theme-toggle");
+    function setTheme(isDark) {
+      document.body.classList.toggle("dark-theme", isDark);
+      localStorage.setItem("expense-tracker-theme", isDark ? "dark" : "light");
+      themeToggles.forEach((t) => {
+        t.textContent = isDark ? "☀️ Light theme" : "🌙 Dark theme";
+      });
+      if (currentUser) initOrUpdateCharts(transactions);
+    }
+    setTheme(localStorage.getItem("expense-tracker-theme") === "dark");
+    themeToggles.forEach((t) => t.addEventListener("click", () => setTheme(!document.body.classList.contains("dark-theme"))));
+
+    // AUTH SIMULATION
+    const authScreen = document.getElementById("auth-screen");
+    const appScreen = document.getElementById("app-screen");
+    const authError = document.getElementById("auth-error");
+    const userEmailEl = document.getElementById("user-email");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const form = document.getElementById("transaction-form");
+    const listEl = document.getElementById("transaction-list");
+    const totalIncomeEl = document.getElementById("total-income");
+    const totalExpenseEl = document.getElementById("total-expense");
+    const totalBalanceEl = document.getElementById("total-balance");
+    document.getElementById("date").value = todayOffset(0);
+
+    document.getElementById("login-btn").addEventListener("click", () => attemptLogin());
+    document.getElementById("signup-btn").addEventListener("click", () => attemptLogin());
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      currentUser = null;
+      appScreen.classList.add("hidden");
+      authScreen.classList.remove("hidden");
+    });
+
+    function attemptLogin() {
+      const email = emailInput.value.trim() || "demo@example.com";
+      currentUser = { email };
+      authScreen.classList.add("hidden");
+      appScreen.classList.remove("hidden");
+      userEmailEl.textContent = currentUser.email;
+      renderAll();
+    }
+
+    // TRANSACTION FORM
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("title").value.trim();
+      const amount = parseFloat(document.getElementById("amount").value);
+      const type = document.getElementById("type").value;
+      const category = document.getElementById("category").value;
+      const date = document.getElementById("date").value;
+      if (!title || isNaN(amount) || amount <= 0 || !date) return;
+
+      transactions.unshift({ id: "t" + nextId++, title, amount, type, category, date });
+      form.reset();
+      document.getElementById("date").value = todayOffset(0);
+      renderAll();
+    });
+
+    function deleteTransaction(id) {
+      transactions = transactions.filter((t) => t.id !== id);
+      renderAll();
+    }
+
+    function renderAll() {
+      const sorted = [...transactions].sort((a, b) => (a.date < b.date ? 1 : -1));
+      renderTransactions(sorted);
+      updateSummary(sorted);
+      initOrUpdateCharts(sorted);
+      updateAIInsights(sorted);
+    }
+
+    function renderTransactions(list) {
+      listEl.innerHTML = "";
+      if (list.length === 0) {
+        listEl.innerHTML = "<p style='color:#94a3b8; padding: 12px 0;'>No transactions yet. Add one above or try the AI Quick-Add!</p>";
+        return;
+      }
+      list.forEach((tx) => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <div class="tx-info">
+            <div class="tx-title">${escapeHtml(tx.title)}</div>
+            <div class="tx-meta">${escapeHtml(tx.category)} • ${escapeHtml(tx.date)}</div>
+          </div>
+          <div style="display:flex; align-items:center;">
+            <span class="tx-amount ${tx.type}">${tx.type === "income" ? "+" : "-"}₹${Number(tx.amount).toFixed(2)}</span>
+            <button class="delete-btn" data-id="${tx.id}" title="Delete">✕</button>
+          </div>
+        `;
+        listEl.appendChild(li);
+      });
+      listEl.querySelectorAll(".delete-btn").forEach((btn) => {
+        btn.addEventListener("click", () => deleteTransaction(btn.getAttribute("data-id")));
+      });
+    }
+
+    function updateSummary(list) {
+      const { incomePaise, expensePaise } = AIService.getTransactionTotals(list);
+      const income = incomePaise / 100;
+      const expense = expensePaise / 100;
+      totalIncomeEl.textContent = `₹${income.toFixed(2)}`;
+      totalExpenseEl.textContent = `₹${expense.toFixed(2)}`;
+      totalBalanceEl.textContent = `₹${((incomePaise - expensePaise) / 100).toFixed(2)}`;
+    }
+
+    // CHARTS
+    function initOrUpdateCharts(txs) {
+      if (typeof Chart === "undefined") return;
+      const isDark = document.body.classList.contains("dark-theme");
+      const textColor = isDark ? "#cbd5e1" : "#475569";
+      const gridColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.06)";
+
+      const catTotalsPaise = { Food: 0, Travel: 0, Bills: 0, Shopping: 0, Salary: 0, Other: 0 };
+      const totals = AIService.getTransactionTotals(txs);
+      const totalIncome = totals.incomePaise / 100;
+      const totalExpense = totals.expensePaise / 100;
+      let totalExpensesFoundPaise = 0;
+
+      txs.forEach((tx) => {
+        const amountPaise = AIService.toMinorUnits(tx.amount);
+        if (tx.type === "expense") {
+          const cat = catTotalsPaise.hasOwnProperty(tx.category) ? tx.category : "Other";
+          catTotalsPaise[cat] += amountPaise;
+          totalExpensesFoundPaise += amountPaise;
+        }
+      });
+      const catTotals = Object.fromEntries(
+        Object.entries(catTotalsPaise).map(([category, amountPaise]) => [category, amountPaise / 100])
+      );
+      const totalExpensesFound = totalExpensesFoundPaise / 100;
+
+      const catCanvas = document.getElementById("categoryChart");
+      const catEmpty = document.getElementById("category-chart-empty");
+      if (totalExpensesFound === 0) {
+        if (catCanvas) catCanvas.style.display = "none";
+        if (catEmpty) catEmpty.classList.remove("hidden");
+      } else {
+        if (catCanvas) catCanvas.style.display = "block";
+        if (catEmpty) catEmpty.classList.add("hidden");
+        const categories = Object.keys(catTotals);
+        const amounts = categories.map((c) => catTotals[c]);
+        const palette = { Food: "#f59e0b", Travel: "#3b82f6", Bills: "#ef4444", Shopping: "#ec4899", Salary: "#10b981", Other: "#8b5cf6" };
+        const bgColors = categories.map((c) => palette[c] || "#64748b");
+
+        if (categoryChartInstance) {
+          categoryChartInstance.data.labels = categories;
+          categoryChartInstance.data.datasets[0].data = amounts;
+          categoryChartInstance.data.datasets[0].backgroundColor = bgColors;
+          categoryChartInstance.options.plugins.legend.labels.color = textColor;
+          categoryChartInstance.update();
+        } else if (catCanvas) {
+          categoryChartInstance = new Chart(catCanvas.getContext("2d"), {
+            type: "doughnut",
+            data: { labels: categories, datasets: [{ data: amounts, backgroundColor: bgColors, borderWidth: isDark ? 2 : 1, borderColor: isDark ? "#1e293b" : "#ffffff", hoverOffset: 6 }] },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: "bottom", labels: { color: textColor, boxWidth: 12, font: { size: 11.5 } } },
+                tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ₹${ctx.parsed.toFixed(2)} (${totalExpensesFound > 0 ? ((ctx.parsed / totalExpensesFound) * 100).toFixed(1) : 0}%)` } }
+              },
+              cutout: "68%"
+            }
+          });
+        }
+      }
+
+      const compCanvas = document.getElementById("comparisonChart");
+      const compEmpty = document.getElementById("comparison-chart-empty");
+      if (txs.length === 0) {
+        if (compCanvas) compCanvas.style.display = "none";
+        if (compEmpty) compEmpty.classList.remove("hidden");
+      } else {
+        if (compCanvas) compCanvas.style.display = "block";
+        if (compEmpty) compEmpty.classList.add("hidden");
+        if (comparisonChartInstance) {
+          comparisonChartInstance.data.datasets[0].data = [totalIncome, totalExpense];
+          comparisonChartInstance.options.scales.x.ticks.color = textColor;
+          comparisonChartInstance.options.scales.x.grid.color = gridColor;
+          comparisonChartInstance.options.scales.y.ticks.color = textColor;
+          comparisonChartInstance.options.scales.y.grid.color = gridColor;
+          comparisonChartInstance.update();
+        } else if (compCanvas) {
+          comparisonChartInstance = new Chart(compCanvas.getContext("2d"), {
+            type: "bar",
+            data: { labels: ["Total Income", "Total Expense"], datasets: [{ label: "Amount (₹)", data: [totalIncome, totalExpense], backgroundColor: ["#10b981", "#ef4444"], borderRadius: 8, maxBarThickness: 48 }] },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ₹${ctx.parsed.y.toFixed(2)}` } } },
+              scales: {
+                x: { ticks: { color: textColor } },
+                y: { ticks: { color: textColor, callback: (v) => "₹" + v }, grid: { color: gridColor } }
+              }
+            }
+          });
+        }
+      }
+    }
+
+    // AI QUICK ADD
+    const aiQuickInput = document.getElementById("ai-quick-input");
+    const aiQuickBtn = document.getElementById("ai-quick-btn");
+    const aiQuickPreview = document.getElementById("ai-quick-preview");
+    const previewTypeBadge = document.getElementById("preview-type-badge");
+    const previewTitle = document.getElementById("preview-title");
+    const previewAmount = document.getElementById("preview-amount");
+    const previewMeta = document.getElementById("preview-meta");
+    const aiQuickConfirmBtn = document.getElementById("ai-quick-confirm-btn");
+    const aiQuickCancelBtn = document.getElementById("ai-quick-cancel-btn");
+
+    function handleAIQuickParse() {
+      const query = aiQuickInput.value.trim();
+      if (!query) return;
+      const parsed = AIService.parseQuickAdd(query);
+      if (!parsed || !parsed.amount) {
+        alert("Please include an amount in your description (e.g. 'Spent 350 on lunch').");
+        return;
+      }
+      pendingQuickAdd = parsed;
+      previewTypeBadge.textContent = parsed.type.toUpperCase();
+      previewTypeBadge.style.background = parsed.type === "income" ? "#10b981" : "#ef4444";
+      previewTypeBadge.style.color = "#fff";
+      previewTitle.textContent = parsed.title;
+      previewAmount.textContent = `${parsed.type === "income" ? "+" : "-"}₹${parsed.amount.toFixed(2)}`;
+      previewMeta.textContent = `[${parsed.category} • ${parsed.date}]`;
+      aiQuickPreview.classList.remove("hidden");
+    }
+
+    aiQuickBtn.addEventListener("click", handleAIQuickParse);
+    aiQuickInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); handleAIQuickParse(); } });
+
+    aiQuickConfirmBtn.addEventListener("click", () => {
+      if (!pendingQuickAdd) return;
+      transactions.unshift({
+        id: "t" + nextId++,
+        title: pendingQuickAdd.title,
+        amount: pendingQuickAdd.amount,
+        type: pendingQuickAdd.type,
+        category: pendingQuickAdd.category,
+        date: pendingQuickAdd.date
+      });
+      aiQuickInput.value = "";
+      aiQuickPreview.classList.add("hidden");
+      pendingQuickAdd = null;
+      renderAll();
+    });
+
+    aiQuickCancelBtn.addEventListener("click", () => {
+      aiQuickPreview.classList.add("hidden");
+      pendingQuickAdd = null;
+    });
+
+    // AI INSIGHTS
+    const healthScoreVal = document.getElementById("health-score-val");
+    const healthGradeText = document.getElementById("health-grade-text");
+    const healthSavingsRate = document.getElementById("health-savings-rate");
+    const aiSummaryText = document.getElementById("ai-summary-text");
+    const aiRecsList = document.getElementById("ai-recs-list");
+    const refreshInsightsBtn = document.getElementById("refresh-insights-btn");
+
+    function updateAIInsights(txs) {
+      if (!healthScoreVal) return;
+      const insights = AIService.generateInsights(txs);
+      healthScoreVal.textContent = insights.healthScore;
+      healthGradeText.textContent = insights.healthGrade;
+      healthGradeText.style.color = insights.healthColor;
+      healthSavingsRate.textContent = `Savings Rate: ${insights.savingsRate}%`;
+      aiSummaryText.innerHTML = escapeHtml(insights.summaryText).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+      aiRecsList.innerHTML = "";
+      insights.recommendations.forEach((rec) => {
+        const li = document.createElement("li");
+        li.innerHTML = escapeHtml(rec).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/\*(.*?)\*/g, "<em>$1</em>");
+        aiRecsList.appendChild(li);
+      });
+    }
+    refreshInsightsBtn.addEventListener("click", () => updateAIInsights(transactions));
+
+    // AI CHATBOT
+    const chatMessages = document.getElementById("chat-messages");
+    const chatForm = document.getElementById("chat-form");
+    const chatInput = document.getElementById("chat-input");
+    const aiEngineStatus = document.getElementById("ai-engine-status");
+
+    function updateEngineStatus() {
+      if (!aiEngineStatus) return;
+      const savedKey = localStorage.getItem("expense-tracker-gemini-key");
+      if (savedKey && savedKey.trim().length > 10) {
+        aiEngineStatus.textContent = "Gemini Cloud AI 🚀";
+        aiEngineStatus.style.background = "#dcfce7";
+        aiEngineStatus.style.color = "#15803d";
+      } else {
+        aiEngineStatus.textContent = "Local Intelligence ⚡";
+        aiEngineStatus.style.background = "#ede9fe";
+        aiEngineStatus.style.color = "#6d28d9";
+      }
+    }
+    updateEngineStatus();
+
+    function appendChatMessage(sender, text) {
+      const bubble = document.createElement("div");
+      bubble.className = `chat-bubble ${sender}`;
+      bubble.innerHTML = escapeHtml(text).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+      chatMessages.appendChild(bubble);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return bubble;
+    }
+
+    async function handleChatSubmit(q) {
+      const query = (q || chatInput.value).trim();
+      if (!query) return;
+      appendChatMessage("user", query);
+      chatInput.value = "";
+      const thinkingBubble = appendChatMessage("ai", "Analyzing your financial data...");
+      const apiKey = localStorage.getItem("expense-tracker-gemini-key");
+      try {
+        const answer = await AIService.askAdvisor(query, transactions, apiKey);
+        thinkingBubble.innerHTML = escapeHtml(answer).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/\*(.*?)\*/g, "<em>$1</em>");
+      } catch (err) {
+        thinkingBubble.textContent = "Error processing your request.";
+      }
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    chatForm.addEventListener("submit", (e) => { e.preventDefault(); handleChatSubmit(); });
+    document.querySelectorAll(".prompt-chips .chip").forEach((c) => {
+      c.addEventListener("click", () => handleChatSubmit(c.getAttribute("data-q")));
+    });
+
+    // AI SETTINGS MODAL
+    const aiSettingsBtn = document.getElementById("ai-settings-btn");
+    const aiSettingsModal = document.getElementById("ai-settings-modal");
+    const closeModalBtn = document.getElementById("close-modal-btn");
+    const geminiApiKeyInput = document.getElementById("gemini-api-key");
+    const saveApiKeyBtn = document.getElementById("save-api-key-btn");
+    const clearApiKeyBtn = document.getElementById("clear-api-key-btn");
+
+    aiSettingsBtn.addEventListener("click", () => {
+      geminiApiKeyInput.value = localStorage.getItem("expense-tracker-gemini-key") || "";
+      aiSettingsModal.classList.remove("hidden");
+    });
+    closeModalBtn.addEventListener("click", () => aiSettingsModal.classList.add("hidden"));
+    saveApiKeyBtn.addEventListener("click", () => {
+      const k = geminiApiKeyInput.value.trim();
+      if (k) localStorage.setItem("expense-tracker-gemini-key", k);
+      else localStorage.removeItem("expense-tracker-gemini-key");
+      updateEngineStatus();
+      aiSettingsModal.classList.add("hidden");
+    });
+    clearApiKeyBtn.addEventListener("click", () => {
+      localStorage.removeItem("expense-tracker-gemini-key");
+      geminiApiKeyInput.value = "";
+      updateEngineStatus();
+      aiSettingsModal.classList.add("hidden");
+    });
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      const d = document.createElement("div");
+      d.textContent = str;
+      return d.innerHTML;
+    }
+  </script>
+</body>
+</html>
